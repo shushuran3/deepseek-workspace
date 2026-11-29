@@ -1,0 +1,1142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE · 柜台服务手感（网咖夜班 · 票 #4）</title>
+<style>
+  :root{
+    --bg:#0a0a0c; --panel:#1a1f33; --panel2:#141828; --line:#2a3350;
+    --ink:#e8f4ff; --dim:#8a95ad; --red:#ff4d4d; --orange:#ff9a3c;
+    --green:#6fe38a; --cyan:#7fd4ff; --magenta:#ff5fa2; --yellow:#ffd24e;
+    --white:#f5f0e6;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink)}
+  body{font-family:"Noto Sans SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+       -webkit-font-smoothing:antialiased}
+  #wrap{max-width:1360px;margin:0 auto;padding:16px 18px 34px}
+  h1{font-size:19px;margin:0 0 4px;font-weight:700;letter-spacing:.02em}
+  h1 .badge{display:inline-block;vertical-align:2px;margin-left:8px;padding:2px 7px;
+    border-radius:4px;background:var(--red);color:#fff;font-size:10px;font-weight:700;
+    letter-spacing:.08em}
+  .sub{color:var(--dim);font-size:12px}
+  .qbox{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--cyan);
+    border-radius:8px;padding:11px 14px;font-size:13px;line-height:1.8;color:#c9d6ea;margin:10px 0 12px}
+  .qbox b{color:var(--white)}
+  .qbox em{color:var(--yellow);font-style:normal}
+  #main{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+  #stage{flex:1 1 640px;min-width:0;background:var(--panel2);border:1px solid var(--line);
+    border-radius:10px;padding:8px;position:relative}
+  canvas{display:block;width:100%;max-width:1024px;aspect-ratio:640/360;
+    image-rendering:pixelated;image-rendering:crisp-edges;border-radius:6px;background:#12141c}
+  #side{flex:0 0 268px;width:268px;display:flex;flex-direction:column;gap:10px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .card h2{font-size:11px;letter-spacing:.1em;color:var(--dim);margin:0 0 8px;font-weight:700}
+  .row{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;
+    padding:3px 0;border-bottom:1px dashed rgba(42,51,80,.6)}
+  .row:last-child{border-bottom:0}
+  .row .k{color:var(--dim)}
+  .row .v{font-variant-numeric:tabular-nums;font-weight:600}
+  .v.warn{color:var(--orange)} .v.bad{color:var(--red)} .v.ok{color:var(--green)}
+  .tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+  .tab{padding:7px 12px;border-radius:7px;border:1px solid var(--line);background:var(--panel2);
+    color:var(--dim);font-size:12.5px;cursor:pointer;font-family:inherit}
+  .tab.on{background:var(--cyan);border-color:var(--cyan);color:#0a0a0c;font-weight:700}
+  .tab:hover:not(.on){border-color:#4a6a8a;color:var(--ink)}
+  .toggle{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;padding:4px 0}
+  .sw{position:relative;width:38px;height:20px;border-radius:10px;background:#2a3350;cursor:pointer;
+    transition:background .12s}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
+    background:#8a95ad;transition:transform .12s,background .12s}
+  .sw.on{background:#1f5a3a} .sw.on::after{transform:translateX(18px);background:var(--green)}
+  button.act{font-family:inherit;font-size:13px;font-weight:700;padding:9px 14px;border-radius:8px;
+    border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer}
+  button.act.primary{background:var(--green);border-color:var(--green);color:#0a0a0c}
+  button.act:hover{filter:brightness(1.12)}
+  .legend{font-size:11.5px;line-height:1.9;color:var(--dim)}
+  .legend kbd{display:inline-block;min-width:18px;text-align:center;padding:1px 5px;margin-right:4px;
+    border-radius:4px;border:1px solid var(--line);background:#0e1120;color:var(--white);
+    font-family:ui-monospace,Consolas,monospace;font-size:11px}
+  #overlay{position:absolute;inset:8px;background:rgba(10,10,12,.94);border-radius:6px;
+    display:none;overflow:auto;padding:18px 20px}
+  #overlay.show{display:block}
+  #overlay h3{font-size:15px;margin:0 0 8px}
+  .report-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;font-size:12.5px;margin:10px 0}
+  .report-grid div{display:flex;justify-content:space-between;border-bottom:1px dashed rgba(42,51,80,.6);padding:3px 0}
+  .report-grid span:first-child{color:var(--dim)}
+  .report-grid span:last-child{font-variant-numeric:tabular-nums;font-weight:600}
+  .qa{margin-top:12px;font-size:12.5px}
+  .qa .item{margin:9px 0}
+  .qa .item p{margin:0 0 5px;color:#c9d6ea}
+  .qa button{font-family:inherit;font-size:12px;padding:4px 10px;margin:2px 4px 2px 0;border-radius:6px;
+    border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer}
+  .qa button.on{background:var(--cyan);border-color:var(--cyan);color:#0a0a0c;font-weight:700}
+  pre#json{background:#0e1120;border:1px solid var(--line);border-radius:6px;padding:8px;
+    font-size:10.5px;line-height:1.5;overflow:auto;max-height:180px;color:#9fb2cc;margin:8px 0 0}
+  .hint{font-size:11px;color:var(--dim);margin-top:6px;line-height:1.7}
+  .flash{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(255,77,77,.92);
+    color:#fff;font-size:12.5px;font-weight:700;padding:5px 12px;border-radius:6px;
+    opacity:0;transition:opacity .18s;pointer-events:none;z-index:5}
+  .flash.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <h1>柜台服务手感原型<span class="badge">PROTOTYPE · 用完即弃</span></h1>
+    <div class="sub">《网咖夜班》· 票 #4 · 上游已锁定三步与秒数 · 本文件只验它扛不扛得住</div>
+  </header>
+
+  <div class="qbox">
+    <b>这张原型要回答什么：</b>上游把单笔服务钉死在 <em>15 秒</em>（点单 2s + 取货 4–6s 占手不可中断 + 交付 2s，剩下留给走位），高峰 180 秒要消化 12 个到客。<br>
+    这里<em>不重新发明秒数</em>，只把已定的数字跑起来，回答三件事：① 15 秒/单在真实走位下扛不扛得住、第 13 个到客出现时积压几单；② 三条设计假设——<em>图标能不能替掉台词</em>、<em>即时抱怨能不能被撤销</em>、<em>屏幕外的抱怨会不会漏掉</em>；③ 再忙 25% 会不会崩。
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" data-mode="peak">① 一班高峰 · 180 秒</button>
+    <button class="tab" data-mode="settle">② 下机结算 · 150 秒</button>
+    <button class="tab" data-mode="overnight">③ 包夜批量 · 1.5s/人</button>
+  </div>
+
+  <div id="main">
+    <div id="stage">
+      <canvas id="cv" width="640" height="360"></canvas>
+      <div class="flash" id="flash"></div>
+      <div id="overlay"></div>
+    </div>
+    <aside id="side">
+      <div class="card">
+        <h2>本段</h2>
+        <div class="row"><span class="k" id="modeName">一班高峰</span><span class="v" id="clock">--</span></div>
+        <div class="row"><span class="k">剩余</span><span class="v" id="remain">--</span></div>
+        <div class="row"><span class="k">到客 / 完成</span><span class="v" id="flow">0 / 0</span></div>
+        <div class="row"><span class="k">当前积压</span><span class="v" id="backlog">0</span></div>
+        <div class="row"><span class="k">即时抱怨</span><span class="v" id="complaints">0</span></div>
+        <div class="row"><span class="k">客诉（没救回）</span><span class="v" id="escalated">0</span></div>
+        <div class="row"><span class="k">上单耗时</span><span class="v" id="lastOrder">--</span></div>
+      </div>
+      <div class="card">
+        <h2>开关（原型专用）</h2>
+        <div class="toggle"><span>台词（≤12 字）</span><div class="sw" id="swLines"></div></div>
+        <div class="toggle"><span>声音</span><div class="sw on" id="swSound"></div></div>
+        <div class="toggle"><span>记 / 不记</span><div class="sw on" id="swRecord"></div></div>
+        <div class="row" style="margin-top:6px"><span class="k">到客倍率</span><span class="v">
+          <button class="act" id="rateDown" style="padding:1px 8px">-</button>
+          <span id="rateVal">1.00x</span>
+          <button class="act" id="rateUp" style="padding:1px 8px">+</button>
+        </span></div>
+      </div>
+      <div class="card">
+        <h2>操作</h2>
+        <div class="legend">
+          <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 走（5 格/秒）<br>
+          <kbd>E</kbd> 点单 / 取货 / 交付 / 结算<br>
+          <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 收钱：现金 / 扫码 / 会员<br>
+          <kbd>Q</kbd> 抽纸（先到纸巾盒，再递）<br>
+          <kbd>B</kbd> 进 / 出后场（切屏，屏外听不见）<br>
+          <kbd>空格</kbd> 记 / 不记 切换<br>
+          <kbd>R</kbd> 重开本段
+        </div>
+      </div>
+      <button class="act primary" id="startBtn">开始</button>
+      <div class="hint">原型没有存档、没有美术、不联网。关掉重开即清空。</div>
+    </aside>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =========================================================================
+   第一段：纯逻辑（无 DOM，可整块搬走）
+   三个状态机：M1 柜台点单 / M2 下机结算 / M3 包夜批量
+   所有秒数来自票 #2 的结论，不是本原型的发明
+   ========================================================================= */
+var CFG = {
+  SPEED: 80,
+  ORDER: 2.0,
+  DELIVER: 2.0,
+  PICK: { noodle: 6, milktea: 5, sausage: 4, bottle: 1 },
+  BUDGET: 15,
+  ARRIVE: 15,
+  GRACE: 8,
+  TISSUE_CAP: 8,
+  REFILL: 3.0,
+  GERAB: 0.3,
+  GHAND: 1.0,
+  SETTLE_CONFIRM: 1.5,
+  SETTLE_DEPOSIT: 1.5,
+  SETTLE_CLEAR: 2.0,
+  OVERNIGHT_PER: 1.5
+};
+
+var WORLD = {
+  counter: { x: 64, y: 100 },
+  queue: [],
+  seats: [],
+  entry: { x: 320, y: 332 },
+  backDoor: { x: 448, y: 26 },
+  tissueBox: { x: 150, y: 76 }
+};
+(function buildWorld(){
+  var i, r, c;
+  for (i = 0; i < 5; i++) WORLD.queue.push({ x: 40 + i * 22, y: 124, busy: 0 });
+  for (r = 0; r < 2; r++) {
+    for (c = 0; c < 8; c++) {
+      WORLD.seats.push({ x: 152 + c * 46, y: 152 + r * 96, busy: 0 });
+    }
+  }
+})();
+
+var ITEM_META = {
+  noodle:  { label: "泡面", pick: 6, color: "#ffd24e" },
+  milktea: { label: "奶茶", pick: 5, color: "#ff5fa2" },
+  sausage: { label: "烤肠", pick: 4, color: "#ff9a3c" },
+  bottle:  { label: "瓶装", pick: 1, color: "#7fd4ff" },
+  tissue:  { label: "纸巾", pick: 0, color: "#6fe38a" }
+};
+
+function dist(ax, ay, bx, by) {
+  var dx = ax - bx, dy = ay - by;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+function newStats() {
+  return {
+    orders: 0, orderTimes: [], walkTimes: [], pickTimes: [],
+    queuePeak: 0, backlogAt13: null, arrivals: 0,
+    complaints: 0, revoked: 0, escalated: 0, missedOffscreen: 0,
+    interrupts: 0, tissueGiven: 0, refills: 0, backTrips: 0,
+    payChoices: { cash: 0, scan: 0, member: 0, none: 0 },
+    settleTimes: [], overnightTimes: [], unrecorded: 0, bulkStart: 0, bulkEnd: 0
+  };
+}
+
+function newRun(mode, opts) {
+  var wi;
+  for (wi = 0; wi < WORLD.seats.length; wi++) WORLD.seats[wi].busy = 0;
+  for (wi = 0; wi < WORLD.queue.length; wi++) WORLD.queue[wi].busy = 0;
+  return {
+    mode: mode || "peak",
+    t: 0,
+    running: false,
+    over: false,
+    rate: (opts && opts.rate) || 1,
+    lines: !!(opts && opts.lines),
+    sound: !(opts && opts.sound === false),
+    record: true,
+    cust: [],
+    nextId: 1,
+    nextArrive: 0,
+    player: { x: WORLD.counter.x, y: WORLD.counter.y, act: null, carry: null, tissueHeld: false, inBack: false, face: 1 },
+    tissueStock: CFG.TISSUE_CAP,
+    stats: newStats(),
+    flashQueue: [],
+    duration: mode === "settle" ? 150 : (mode === "overnight" ? 120 : 180),
+    clockLabel: mode === "settle" ? "00:00 → 01:00" : (mode === "overnight" ? "22:00 → 24:00" : "20:00 → 22:00"),
+    overnightTotal: (opts && opts.overnightTotal) || 8
+  };
+}
+
+function activeCount(run) {
+  var n = 0, i;
+  for (i = 0; i < run.cust.length; i++) {
+    var c = run.cust[i];
+    if (c.phase !== "done" && c.phase !== "gone") n++;
+  }
+  return n;
+}
+
+function freeSeat() {
+  var pool = [], i;
+  for (i = 0; i < WORLD.seats.length; i++) if (!WORLD.seats[i].busy) pool.push(i);
+  if (!pool.length) return -1;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function freeQueueSlot() {
+  var i;
+  for (i = 0; i < WORLD.queue.length; i++) if (!WORLD.queue[i].busy) return i;
+  return -1;
+}
+
+var KIND_POOL = [
+  { k: "bottle", w: 30 }, { k: "milktea", w: 27 },
+  { k: "sausage", w: 20 }, { k: "noodle", w: 18 },
+  { k: "tissue", w: 5 }
+];
+function pickKind() {
+  var total = 0, i, r;
+  for (i = 0; i < KIND_POOL.length; i++) total += KIND_POOL[i].w;
+  r = Math.random() * total;
+  for (i = 0; i < KIND_POOL.length; i++) {
+    r -= KIND_POOL[i].w;
+    if (r <= 0) return KIND_POOL[i].k;
+  }
+  return "bottle";
+}
+
+function spawnOrder(run) {
+  var si = freeSeat();
+  if (si < 0) return false;
+  var qi = freeQueueSlot();
+  if (qi < 0) { WORLD.seats[si].busy = 0; return false; }
+  WORLD.seats[si].busy = 1;
+  WORLD.queue[qi].busy = 1;
+  var c = {
+    id: run.nextId++, type: "order", kind: pickKind(),
+    seatIdx: si, queueIdx: qi,
+    x: WORLD.entry.x, y: WORLD.entry.y,
+    phase: "toCounter", t0: null, tSeat: null,
+    complained: false, tComplaint: null,
+    picked: false, pay: null, done: false
+  };
+  run.cust.push(c);
+  run.stats.arrivals++;
+  var backlog = activeCount(run);
+  if (backlog > run.stats.queuePeak) run.stats.queuePeak = backlog;
+  if (run.stats.arrivals === 13) run.stats.backlogAt13 = backlog;
+  return true;
+}
+
+function spawnSettle(run) {
+  var si = freeSeat();
+  if (si < 0) return false;
+  WORLD.seats[si].busy = 1;
+  var c = {
+    id: run.nextId++, type: "settle", kind: "settle",
+    seatIdx: si,
+    x: WORLD.seats[si].x, y: WORLD.seats[si].y,
+    phase: "calling", t0: run.t, tCall: run.t, tPay: null,
+    done: false, pay: null
+  };
+  run.cust.push(c);
+  run.stats.arrivals++;
+  return true;
+}
+
+function spawnOvernight(run) {
+  var qi = freeQueueSlot();
+  if (qi < 0) return false;
+  WORLD.queue[qi].busy = 1;
+  var c = {
+    id: run.nextId++, type: "overnight", kind: "overnight",
+    queueIdx: qi,
+    x: WORLD.queue[qi].x, y: WORLD.queue[qi].y,
+    phase: "queue", done: false, recorded: run.record
+  };
+  run.cust.push(c);
+  run.stats.arrivals++;
+  return true;
+}
+
+function releaseSpot(c) {
+  if (c.seatIdx >= 0) WORLD.seats[c.seatIdx].busy = 0;
+  if (c.queueIdx >= 0) WORLD.queue[c.queueIdx].busy = 0;
+}
+
+function pendingPick(run) {
+  var best = null, i;
+  for (i = 0; i < run.cust.length; i++) {
+    var c = run.cust[i];
+    if (c.type !== "order") continue;
+    if (c.picked) continue;
+    if (c.phase !== "atSeat" && c.phase !== "toSeat") continue;
+    if (!best || (c.tSeat || c.t0 || 0) < (best.tSeat || best.t0 || 0)) best = c;
+  }
+  return best;
+}
+
+function nearest(run, list, maxD) {
+  var best = null, bd = 1e9, i;
+  for (i = 0; i < list.length; i++) {
+    var d = dist(run.player.x, run.player.y, list[i].x, list[i].y);
+    if (d < bd && d <= maxD) { bd = d; best = list[i]; }
+  }
+  return best;
+}
+
+function atCounter(run, pad) {
+  return dist(run.player.x, run.player.y, WORLD.counter.x, WORLD.counter.y) <= (pad || 30);
+}
+function atTissueBox(run) {
+  return dist(run.player.x, run.player.y, WORLD.tissueBox.x, WORLD.tissueBox.y) <= 26;
+}
+function atBackDoor(run) {
+  return dist(run.player.x, run.player.y, WORLD.backDoor.x, WORLD.backDoor.y) <= 30;
+}
+
+function pushFlash(run, text) {
+  run.flashQueue.push({ text: text, t: run.t });
+}
+
+function beginAct(run, kind, dur, extra) {
+  run.player.act = { kind: kind, t: 0, dur: dur, locked: !!(extra && extra.locked), cust: (extra && extra.cust) || null, pay: null };
+}
+
+function cancelAct(run) {
+  if (!run.player.act || run.player.act.locked) return;
+  run.player.act = null;
+}
+
+/* ---------- 主循环 ---------- */
+function step(run, dt, keys) {
+  if (!run.running || run.over) return;
+  run.t += dt;
+  var i, c;
+
+  if (run.mode === "peak") {
+    var interval = CFG.ARRIVE / run.rate;
+    while (run.t >= run.nextArrive) {
+      if (!spawnOrder(run)) { run.nextArrive += 1; break; }
+      run.nextArrive += interval;
+    }
+  } else if (run.mode === "settle") {
+    if (run.t >= run.nextArrive && run.stats.arrivals < 12) {
+      if (spawnSettle(run)) run.nextArrive += 12;
+      else run.nextArrive += 2;
+    }
+  } else if (run.mode === "overnight") {
+    if (run.stats.arrivals < run.overnightTotal && run.t >= run.nextArrive) {
+      if (spawnOvernight(run)) run.nextArrive = run.t + 0.7;
+      else run.nextArrive = run.t + 1;
+    }
+  }
+
+  for (i = 0; i < run.cust.length; i++) {
+    c = run.cust[i];
+    if (c.phase === "done" || c.phase === "gone") continue;
+
+    if (c.phase === "toCounter") {
+      var qs = WORLD.queue[c.queueIdx];
+      if (moveToward(c, qs.x, qs.y, CFG.SPEED * 0.85, dt)) { c.phase = "atCounter"; c.t0 = run.t; }
+    } else if (c.phase === "toSeat") {
+      var st = WORLD.seats[c.seatIdx];
+      if (moveToward(c, st.x, st.y, CFG.SPEED * 0.85, dt)) { c.phase = "atSeat"; c.tSeat = run.t; }
+    }
+
+    if (c.type === "order" && c.t0 !== null) {
+      if (!c.complained && (run.t - c.t0) > CFG.BUDGET) {
+        c.complained = true;
+        c.tComplaint = run.t;
+        run.stats.complaints++;
+        if (run.player.inBack) run.stats.missedOffscreen++;
+        if (run.sound && !run.player.inBack) ping(560, 0.08);
+      }
+      if (c.complained && (run.t - c.tComplaint) > CFG.GRACE) escalate(run, c);
+    }
+
+    if (c.phase === "paying" && c.tPay !== null && (run.t - c.tPay) > 6) {
+      choosePay(run, "scan");
+    }
+  }
+
+  var p = run.player;
+  if (p.act) {
+    p.act.t += dt;
+    if (p.act.t >= p.act.dur) finishAct(run);
+  }
+
+  if (!p.act || !p.act.locked) {
+    var dx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    var dy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+    if (dx || dy) {
+      if (p.act) cancelAct(run);
+      var len = Math.sqrt(dx * dx + dy * dy);
+      p.x = Math.max(10, Math.min(630, p.x + (dx / len) * CFG.SPEED * dt));
+      p.y = Math.max(34, Math.min(346, p.y + (dy / len) * CFG.SPEED * dt));
+      p.face = dx > 0 ? 1 : (dx < 0 ? -1 : p.face);
+    }
+  }
+
+  if (run.mode === "peak" && run.t >= 180) endRun(run, "时间到 180s");
+  if (run.mode === "settle" && run.t >= 150) endRun(run, "时间到 150s");
+  if (run.mode === "overnight") {
+    if (run.stats.arrivals >= run.overnightTotal && activeCount(run) === 0) endRun(run, "队列清空");
+    else if (run.t >= 150) endRun(run, "时间到");
+  }
+}
+
+function moveToward(e, tx, ty, speed, dt) {
+  var d = dist(e.x, e.y, tx, ty);
+  if (d < 2) { e.x = tx; e.y = ty; return true; }
+  var k = (speed * dt) / d;
+  if (k > 1) k = 1;
+  e.x += (tx - e.x) * k;
+  e.y += (ty - e.y) * k;
+  return false;
+}
+
+function escalate(run, c) {
+  if (c.phase === "done" || c.phase === "gone") return;
+  c.phase = "gone";
+  run.stats.escalated++;
+  if (run.player.carry === c.id) run.player.carry = null;
+  releaseSpot(c);
+  pushFlash(run, "一个客诉记进评价");
+}
+
+function revokeComplaint(run, c, how) {
+  if (!c.complained) return;
+  c.complained = false;
+  c.tComplaint = null;
+  run.stats.revoked++;
+  pushFlash(run, "抱怨撤销（" + how + "）");
+}
+
+function finishAct(run) {
+  var a = run.player.act;
+  run.player.act = null;
+  if (!a) return;
+  var c = a.cust;
+  if (a.kind === "order") {
+    if (!c || c.phase !== "atCounter") return;
+    c.phase = "toSeat";
+    WORLD.queue[c.queueIdx].busy = 0;
+    c.queueIdx = -1;
+  } else if (a.kind === "pick") {
+    if (!c) return;
+    c.picked = true;
+    run.player.carry = c.id;
+    run.stats.pickTimes.push(a.dur);
+  } else if (a.kind === "deliver") {
+    if (!c) return;
+    completeOrder(run, c, a.pay);
+  } else if (a.kind === "tissueGrab") {
+    run.player.tissueHeld = true;
+    run.tissueStock--;
+  } else if (a.kind === "tissueHand") {
+    run.player.tissueHeld = false;
+    if (c) {
+      run.stats.tissueGiven++;
+      revokeComplaint(run, c, "递纸");
+      if (c.kind === "tissue") { c.phase = "done"; c.done = true; releaseSpot(c); }
+    }
+  } else if (a.kind === "refill") {
+    run.tissueStock = CFG.TISSUE_CAP;
+    run.stats.refills++;
+    pushFlash(run, "纸巾补满");
+  } else if (a.kind === "settle") {
+    if (!c) return;
+    c.phase = "paying";
+    c.tPay = run.t;
+  } else if (a.kind === "settleClear") {
+    finishSettleClear(run, c);
+  } else if (a.kind === "overnight") {
+    finishOvernight(run, c);
+  }
+}
+
+function completeOrder(run, c, pay) {
+  if (c.phase === "done" || c.phase === "gone") return;
+  var total = c.t0 === null ? 0 : (run.t - c.t0);
+  run.stats.orders++;
+  run.stats.orderTimes.push(total);
+  var walk = total - (CFG.ORDER + CFG.PICK[c.kind] + CFG.DELIVER);
+  if (walk < 0) walk = 0;
+  run.stats.walkTimes.push(walk);
+  c.phase = "done";
+  c.done = true;
+  c.pay = pay || "none";
+  run.stats.payChoices[c.pay] = (run.stats.payChoices[c.pay] || 0) + 1;
+  run.player.carry = null;
+  if (c.complained) revokeComplaint(run, c, "补做");
+  releaseSpot(c);
+  if (!run.record) run.stats.unrecorded++;
+}
+
+/* ---------- 输入动作 ---------- */
+function pressInteract(run) {
+  var p = run.player;
+  if (p.act) {
+    if (p.act.locked) {
+      run.stats.interrupts++;
+      pushFlash(run, "取货占手 —— 按什么都没用");
+    }
+    return;
+  }
+  if (p.inBack) {
+    if (dist(p.x, p.y, 470, 40) < 50) { beginAct(run, "refill", CFG.REFILL, { locked: true }); return; }
+    pushFlash(run, "后场只有货架 —— 走过去按 E");
+    return;
+  }
+
+  if (run.mode === "overnight") {
+    var oq = null, oi;
+    for (oi = 0; oi < run.cust.length; oi++) {
+      var oc = run.cust[oi];
+      if (oc.type === "overnight" && oc.phase === "queue") { oq = oc; break; }
+    }
+    if (oq && atCounter(run, 60)) {
+      oq.recorded = run.record;
+      beginAct(run, "overnight", CFG.OVERNIGHT_PER, { locked: true, cust: oq });
+    } else if (!oq) pushFlash(run, "队列空了");
+    else pushFlash(run, "回柜台按 E 收");
+    return;
+  }
+
+  if (run.mode === "settle") {
+    var sc = nearest(run, run.cust.filter(function (x) { return x.type === "settle" && x.phase === "calling"; }), 34);
+    if (sc) {
+      beginAct(run, "settle", CFG.SETTLE_CONFIRM + CFG.SETTLE_DEPOSIT, { locked: true, cust: sc });
+      return;
+    }
+    pushFlash(run, "走到机位旁边再按 E");
+    return;
+  }
+
+  if (p.carry) {
+    var carried = null, i;
+    for (i = 0; i < run.cust.length; i++) if (run.cust[i].id === p.carry) { carried = run.cust[i]; break; }
+    if (carried && carried.phase === "atSeat" && dist(p.x, p.y, carried.x, carried.y) < 36) {
+      beginAct(run, "deliver", CFG.DELIVER, { locked: true, cust: carried });
+      return;
+    }
+    if (carried && carried.phase === "toSeat") pushFlash(run, "顾客还在走 —— 跟到机位再按 E");
+    else pushFlash(run, "手上有单 —— 先送到机位");
+    return;
+  }
+
+  if (p.tissueHeld) {
+    var tg = nearest(run, run.cust.filter(function (x) {
+      return (x.phase === "atSeat" || x.phase === "atCounter") && (x.complained || x.kind === "tissue");
+    }), 36);
+    if (tg) { beginAct(run, "tissueHand", CFG.GHAND, { locked: true, cust: tg }); return; }
+    pushFlash(run, "走到顾客旁边再递");
+    return;
+  }
+
+  var qc = nearest(run, run.cust.filter(function (x) { return x.phase === "atCounter"; }), 70);
+  if (qc && atCounter(run, 90)) {
+    if (qc.kind === "tissue") { pushFlash(run, "纸巾单 —— 先去纸巾盒按 Q"); return; }
+    beginAct(run, "order", CFG.ORDER, { locked: true, cust: qc });
+    return;
+  }
+
+  if (atCounter(run, 44)) {
+    var pk = pendingPick(run);
+    if (pk) { beginAct(run, "pick", CFG.PICK[pk.kind], { locked: true, cust: pk }); return; }
+    pushFlash(run, "没有待取的单");
+    return;
+  }
+  pushFlash(run, "走到柜台或机位再按 E");
+}
+
+function pressTissue(run) {
+  var p = run.player;
+  if (p.act || p.inBack) return;
+  if (p.tissueHeld) { pushFlash(run, "手上已经有纸了"); return; }
+  if (atTissueBox(run)) {
+    if (run.tissueStock <= 0) { pushFlash(run, "纸巾盒空了 —— 去后场补（B）"); return; }
+    beginAct(run, "tissueGrab", CFG.GERAB, { locked: true });
+    return;
+  }
+  pushFlash(run, "走到纸巾盒旁边再按 Q");
+}
+
+function choosePay(run, which) {
+  var c = null, i, a;
+  for (i = 0; i < run.cust.length; i++) {
+    if (run.cust[i].phase === "paying" && run.cust[i].type === "settle") { c = run.cust[i]; break; }
+  }
+  if (!c) {
+    a = run.player.act;
+    if (a && a.kind === "deliver") a.pay = which;
+    return;
+  }
+  c.pay = which;
+  c.phase = "clearing";
+  beginAct(run, "settleClear", CFG.SETTLE_CLEAR, { locked: true, cust: c });
+}
+
+function finishSettleClear(run, c) {
+  if (!c) return;
+  c.phase = "done";
+  c.done = true;
+  run.stats.orders++;
+  run.stats.settleTimes.push(run.t - c.tCall);
+  run.stats.payChoices[c.pay || "none"] = (run.stats.payChoices[c.pay || "none"] || 0) + 1;
+  releaseSpot(c);
+}
+
+function finishOvernight(run, c) {
+  if (!c) return;
+  c.phase = "done";
+  c.done = true;
+  run.stats.orders++;
+  run.stats.overnightTimes.push(CFG.OVERNIGHT_PER);
+  if (!run.stats.bulkStart) run.stats.bulkStart = run.t - CFG.OVERNIGHT_PER;
+  run.stats.bulkEnd = run.t;
+  if (!c.recorded) run.stats.unrecorded++;
+  releaseSpot(c);
+}
+
+function endRun(run, why) {
+  run.running = false;
+  run.over = true;
+  run.endReason = why;
+}
+</script>
+<script>
+"use strict";
+/* =========================================================================
+   第二段：页面壳（DOM / canvas / 输入） —— 可以整个丢掉
+   ========================================================================= */
+var cv = document.getElementById("cv");
+var ctx = cv.getContext("2d");
+var overlay = document.getElementById("overlay");
+var flashEl = document.getElementById("flash");
+var $ = function (id) { return document.getElementById(id); };
+
+var MODE_NAMES = { peak: "一班高峰 180s", settle: "下机结算 150s", overnight: "包夜批量" };
+var mode = "peak";
+var run = newRun("peak", { lines: false, sound: true });
+var keys = { left: false, right: false, up: false, down: false };
+var lastTs = 0;
+var ANSWERS = {};
+
+function ping(freq, dur) {
+  if (!run.sound) return;
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!ping.ctx) ping.ctx = new AC();
+    var o = ping.ctx.createOscillator(), g = ping.ctx.createGain();
+    o.type = "square"; o.frequency.value = freq; g.gain.value = 0.035;
+    o.connect(g); g.connect(ping.ctx.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.0001, ping.ctx.currentTime + (dur || 0.09));
+    o.stop(ping.ctx.currentTime + (dur || 0.09) + 0.01);
+  } catch (e) {}
+}
+
+function loop(ts) {
+  requestAnimationFrame(loop);
+  if (!lastTs) lastTs = ts;
+  var dt = Math.min((ts - lastTs) / 1000, 0.05);
+  lastTs = ts;
+  step(run, dt, keys);
+  tickFlash();
+  draw();
+  updateHud();
+  if (run.over && !overlay.classList.contains("show")) showReport();
+}
+
+function tickFlash() {
+  if (!run.flashQueue.length) return;
+  var f = run.flashQueue[0];
+  if (run.t - f.t > 1.8) { run.flashQueue.shift(); flashEl.classList.remove("show"); return; }
+  flashEl.textContent = f.text;
+  flashEl.classList.add("show");
+}
+
+function draw() {
+  ctx.clearRect(0, 0, 640, 360);
+  if (run.player.inBack) drawBackRoom();
+  else drawHall();
+}
+
+function drawHall() {
+  var i;
+  ctx.fillStyle = "#12141c";
+  ctx.fillRect(0, 0, 640, 360);
+  ctx.strokeStyle = "rgba(42,51,80,.55)";
+  ctx.lineWidth = 1;
+  for (i = 0; i <= 640; i += 16) { ctx.beginPath(); ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, 360); ctx.stroke(); }
+  for (i = 0; i <= 360; i += 16) { ctx.beginPath(); ctx.moveTo(0, i + 0.5); ctx.lineTo(640, i + 0.5); ctx.stroke(); }
+
+  ctx.fillStyle = "#1e2a3a";
+  ctx.fillRect(0, 58, 160, 34);
+  ctx.strokeStyle = "#4a6a8a";
+  ctx.strokeRect(0.5, 58.5, 159, 33);
+  ctx.fillStyle = "#8a95ad";
+  ctx.font = "9px ui-monospace,Consolas,monospace";
+  ctx.fillText("柜台 / 取货", 10, 74);
+
+  ctx.fillStyle = run.tissueStock > 0 ? "#6fe38a" : "#4a2a2a";
+  ctx.fillRect(WORLD.tissueBox.x - 7, WORLD.tissueBox.y - 7, 14, 14);
+  ctx.fillStyle = "#0a0a0c";
+  ctx.fillText(String(run.tissueStock), WORLD.tissueBox.x - 3, WORLD.tissueBox.y + 3);
+
+  ctx.fillStyle = "#2a3350";
+  ctx.fillRect(WORLD.backDoor.x - 28, 0, 56, 16);
+  ctx.fillStyle = "#8a95ad";
+  ctx.fillText("后场门 B", WORLD.backDoor.x - 22, 11);
+
+  for (i = 0; i < WORLD.seats.length; i++) {
+    var s = WORLD.seats[i];
+    ctx.fillStyle = "#1a1f33";
+    ctx.fillRect(s.x - 11, s.y - 8, 22, 16);
+    ctx.strokeStyle = "#2a3350";
+    ctx.strokeRect(s.x - 10.5, s.y - 7.5, 21, 15);
+  }
+  for (i = 0; i < WORLD.queue.length; i++) {
+    var q = WORLD.queue[i];
+    ctx.strokeStyle = "rgba(127,212,255,.16)";
+    ctx.beginPath(); ctx.arc(q.x, q.y, 9, 0, Math.PI * 2); ctx.stroke();
+  }
+  for (i = 0; i < run.cust.length; i++) {
+    var c = run.cust[i];
+    if (c.phase === "done" || c.phase === "gone") continue;
+    drawCustomer(c);
+  }
+  drawPlayer();
+  var p = run.player;
+  if (p.act) {
+    var w = 30, ratio = Math.min(1, p.act.t / p.act.dur);
+    ctx.fillStyle = "rgba(0,0,0,.6)";
+    ctx.fillRect(p.x - w / 2, p.y - 30, w, 4);
+    ctx.fillStyle = p.act.locked ? "#ff4d4d" : "#6fe38a";
+    ctx.fillRect(p.x - w / 2, p.y - 30, w * ratio, 4);
+  }
+  ctx.fillStyle = "rgba(138,149,173,.5)";
+  ctx.font = "9px ui-monospace,monospace";
+  ctx.fillText("入口", 300, 350);
+}
+
+function drawCustomer(c) {
+  var complaining = c.complained;
+  ctx.fillStyle = complaining ? "#ff4d4d" : "#c8d0c0";
+  ctx.fillRect(c.x - 5, c.y - 6, 10, 12);
+  ctx.fillStyle = complaining ? "#ffd24e" : "#12141c";
+  ctx.fillRect(c.x - 2, c.y - 4, 1.5, 2);
+  ctx.fillRect(c.x + 1, c.y - 4, 1.5, 2);
+  drawIcon(c.x, c.y - 22, c.kind, c.complained ? 1.15 : 1);
+  if (run.lines) {
+    ctx.fillStyle = "rgba(232,244,255,.55)";
+    ctx.font = "9px Microsoft YaHei,sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(lineFor(c.kind), c.x, c.y - 34);
+    ctx.textAlign = "left";
+  }
+  if (complaining && c.tComplaint !== null) {
+    var left = Math.max(0, CFG.GRACE - (run.t - c.tComplaint));
+    ctx.strokeStyle = "#ff4d4d";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y - 22, 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (left / CFG.GRACE));
+    ctx.stroke();
+    ctx.lineWidth = 1;
+  }
+  if (c.picked && !c.complained) {
+    ctx.fillStyle = "#6fe38a";
+    ctx.fillRect(c.x + 8, c.y - 8, 3, 3);
+  }
+}
+
+function lineFor(kind) {
+  var m = {
+    noodle: "一碗泡面，加蛋",
+    milktea: "奶茶，少糖",
+    sausage: "烤肠一根",
+    bottle: "来瓶水",
+    tissue: "给我张纸",
+    settle: "下机，结账"
+  };
+  return m[kind] || "";
+}
+
+function drawIcon(x, y, kind, sc) {
+  sc = sc || 1;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(sc, sc);
+  if (kind === "milktea") {
+    ctx.fillStyle = "#ff5fa2";
+    ctx.beginPath();
+    ctx.moveTo(-5, -6); ctx.lineTo(5, -6); ctx.lineTo(3.5, 7); ctx.lineTo(-3.5, 7);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#f5f0e6"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(2, -6); ctx.lineTo(4, -11); ctx.stroke();
+  } else if (kind === "noodle") {
+    ctx.fillStyle = "#ffd24e";
+    ctx.beginPath();
+    ctx.moveTo(-7, 0); ctx.lineTo(7, 0); ctx.lineTo(5, 7); ctx.lineTo(-5, 7);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#ffd24e"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(-3, -3); ctx.quadraticCurveTo(-1, -7, -3, -10); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(3, -3); ctx.quadraticCurveTo(5, -7, 3, -10); ctx.stroke();
+  } else if (kind === "sausage") {
+    ctx.fillStyle = "#ff9a3c";
+    ctx.fillRect(-6, -8, 12, 16);
+    ctx.fillStyle = "#f5f0e6";
+    ctx.fillRect(-2, -8, 6, 16);
+  } else if (kind === "bottle") {
+    ctx.fillStyle = "#7fd4ff";
+    ctx.fillRect(-3.5, -6, 7, 13);
+    ctx.fillStyle = "#4a6a8a";
+    ctx.fillRect(-2, -10, 4, 4);
+  } else if (kind === "tissue") {
+    ctx.fillStyle = "#6fe38a";
+    ctx.fillRect(-6, -4, 12, 9);
+    ctx.fillStyle = "#0a0a0c";
+    ctx.fillRect(-3, -2, 6, 3);
+  } else if (kind === "settle") {
+    ctx.fillStyle = "#f5f0e6";
+    ctx.fillRect(-6, -6, 12, 9);
+    ctx.fillStyle = "#0a0a0c";
+    ctx.fillRect(-4, -4, 8, 5);
+    ctx.fillStyle = "#f5f0e6";
+    ctx.fillRect(-2, 5, 4, 3);
+  }
+  ctx.restore();
+}
+
+function drawPlayer() {
+  var p = run.player;
+  ctx.fillStyle = "#6fe38a";
+  ctx.fillRect(p.x - 5, p.y - 8, 10, 16);
+  ctx.fillStyle = "#0a0a0c";
+  ctx.fillRect(p.x - 3, p.y - 5, 2, 2);
+  if (p.carry) { ctx.fillStyle = "#ffd24e"; ctx.fillRect(p.x + 6, p.y - 8, 6, 6); }
+  if (p.tissueHeld) { ctx.fillStyle = "#6fe38a"; ctx.fillRect(p.x - 11, p.y - 8, 5, 5); }
+}
+
+function drawBackRoom() {
+  ctx.fillStyle = "#0e1120";
+  ctx.fillRect(0, 0, 640, 360);
+  ctx.fillStyle = "#8a95ad";
+  ctx.font = "13px Microsoft YaHei,sans-serif";
+  ctx.fillText("后场（切屏）—— 这里听不见大厅的抱怨，只看得见图标", 40, 40);
+  ctx.fillStyle = "#1a1f33";
+  ctx.fillRect(430, 10, 80, 60);
+  ctx.strokeStyle = "#4a6a8a";
+  ctx.strokeRect(430.5, 10.5, 79, 59);
+  ctx.fillStyle = "#8a95ad";
+  ctx.font = "10px ui-monospace,monospace";
+  ctx.fillText("货架 / E 补纸 3s", 436, 34);
+  var p = run.player;
+  ctx.fillStyle = "#6fe38a";
+  ctx.fillRect(p.x - 5, p.y - 8, 10, 16);
+  if (p.act) {
+    var ratio = Math.min(1, p.act.t / p.act.dur);
+    ctx.fillStyle = "rgba(0,0,0,.6)";
+    ctx.fillRect(p.x - 15, p.y - 30, 30, 4);
+    ctx.fillStyle = "#ff4d4d";
+    ctx.fillRect(p.x - 15, p.y - 30, 30 * ratio, 4);
+  }
+}
+
+function updateHud() {
+  $("modeName").textContent = MODE_NAMES[run.mode];
+  var remain = Math.max(0, run.duration - run.t);
+  $("clock").textContent = run.clockLabel;
+  $("remain").textContent = remain.toFixed(1) + "s";
+  $("flow").textContent = run.stats.arrivals + " / " + run.stats.orders;
+  var bl = activeCount(run);
+  var blEl = $("backlog");
+  blEl.textContent = String(bl);
+  blEl.className = "v " + (bl >= 3 ? "bad" : (bl >= 2 ? "warn" : "ok"));
+  $("complaints").textContent = String(run.stats.complaints);
+  $("escalated").textContent = String(run.stats.escalated);
+  var t = run.stats.orderTimes;
+  $("lastOrder").textContent = t.length ? t[t.length - 1].toFixed(1) + "s" : "--";
+}
+
+function median(a) {
+  if (!a.length) return 0;
+  var b = a.slice().sort(function (x, y) { return x - y; });
+  var m = Math.floor(b.length / 2);
+  return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2;
+}
+function p90(a) {
+  if (!a.length) return 0;
+  var b = a.slice().sort(function (x, y) { return x - y; });
+  return b[Math.min(b.length - 1, Math.floor(b.length * 0.9))];
+}
+function mean(a) {
+  if (!a.length) return 0;
+  var s = 0, i;
+  for (i = 0; i < a.length; i++) s += a[i];
+  return s / a.length;
+}
+
+function buildReportData() {
+  var s = run.stats, i, over = 0;
+  for (i = 0; i < s.orderTimes.length; i++) if (s.orderTimes[i] > CFG.BUDGET) over++;
+  return {
+    mode: run.mode,
+    settings: { rate: run.rate, lines: run.lines, sound: run.sound },
+    seconds: Math.round(run.t),
+    arrivals: s.arrivals,
+    done: s.orders,
+    medianOrder: +median(s.orderTimes).toFixed(2),
+    p90Order: +p90(s.orderTimes).toFixed(2),
+    meanOrder: +mean(s.orderTimes).toFixed(2),
+    overBudgetPct: s.orderTimes.length ? Math.round(100 * over / s.orderTimes.length) : 0,
+    meanWalk: +mean(s.walkTimes).toFixed(2),
+    meanPick: +mean(s.pickTimes).toFixed(2),
+    queuePeak: s.queuePeak,
+    backlogAt13: s.backlogAt13,
+    complaints: s.complaints,
+    revoked: s.revoked,
+    revokedRate: s.complaints ? Math.round(100 * s.revoked / s.complaints) : 0,
+    escalated: s.escalated,
+    missedOffscreen: s.missedOffscreen,
+    interrupts: s.interrupts,
+    tissueGiven: s.tissueGiven,
+    refills: s.refills,
+    unrecorded: s.unrecorded,
+    pay: s.payChoices,
+    settleMedian: +median(s.settleTimes).toFixed(2),
+    settleCount: s.settleTimes.length,
+    bulkPerPerson: s.orders ? +(((s.bulkEnd - s.bulkStart) / s.orders)).toFixed(2) : 0
+  };
+}
+
+function choice(opts) {
+  var out = "", i;
+  for (i = 0; i < opts.length; i++) out += "<button>" + opts[i] + "</button>";
+  return out;
+}
+
+function showReport() {
+  var d = buildReportData();
+  var html = "";
+  html += "<h3>本段结果 —— " + MODE_NAMES[run.mode] + "（" + run.endReason + "）</h3>";
+  if (run.mode === "peak") {
+    html += "<div class=\"report-grid\">";
+    html += "<div><span>完成 / 到客</span><span>" + d.done + " / " + d.arrivals + "</span></div>";
+    html += "<div><span>单笔耗时 中位 / p90</span><span>" + d.medianOrder + "s / " + d.p90Order + "s</span></div>";
+    html += "<div><span>超 15s 预算占比</span><span>" + d.overBudgetPct + "%</span></div>";
+    html += "<div><span>其中走位（均值）</span><span>" + d.meanWalk + "s</span></div>";
+    html += "<div><span>取货（均值）</span><span>" + d.meanPick + "s</span></div>";
+    html += "<div><span>积压峰值</span><span>" + d.queuePeak + "</span></div>";
+    html += "<div><span>第 13 个到客时积压</span><span>" + (d.backlogAt13 === null ? "没到第 13 个" : d.backlogAt13) + "</span></div>";
+    html += "<div><span>即时抱怨 / 撤销率</span><span>" + d.complaints + " / " + d.revokedRate + "%</span></div>";
+    html += "<div><span>客诉（没救回）</span><span>" + d.escalated + "</span></div>";
+    html += "<div><span>后场时漏掉的抱怨</span><span>" + d.missedOffscreen + "</span></div>";
+    html += "<div><span>占手期间按 E</span><span>" + d.interrupts + " 次</span></div>";
+    html += "<div><span>递纸 / 补纸</span><span>" + d.tissueGiven + " / " + d.refills + "</span></div>";
+    html += "</div>";
+  } else if (run.mode === "settle") {
+    html += "<div class=\"report-grid\">";
+    html += "<div><span>结算完成 / 呼叫</span><span>" + d.done + " / " + d.arrivals + "</span></div>";
+    html += "<div><span>单笔结算 中位</span><span>" + d.settleMedian + "s（预算 ≤10s）</span></div>";
+    html += "<div><span>现金 / 扫码 / 会员</span><span>" + (d.pay.cash || 0) + " / " + (d.pay.scan || 0) + " / " + (d.pay.member || 0) + "</span></div>";
+    html += "</div>";
+  } else {
+    html += "<div class=\"report-grid\">";
+    html += "<div><span>收下 / 应收</span><span>" + d.done + " / " + run.overnightTotal + "</span></div>";
+    html += "<div><span>每人均值（预算 1.5s）</span><span>" + d.bulkPerPerson + "s</span></div>";
+    html += "<div><span>没记账</span><span>" + d.unrecorded + "</span></div>";
+    html += "</div>";
+  }
+  html += "<div class=\"qa\">";
+  html += "<div class=\"item\"><p>Q1 · 取货占手期间被打断（只能看着），你的感受更接近：</p>" + choice(["紧张", "还好", "恼火"]) + "</div>";
+  html += "<div class=\"item\"><p>Q2 · 台词全关，你认得出顾客要什么吗？</p>" + choice(["认得出", "靠猜", "认不出"]) + "</div>";
+  html += "<div class=\"item\"><p>Q3 · 抱怨出现时，你实际会：</p>" + choice(["总是补", "看情况", "基本无视"]) + "</div>";
+  html += "<div class=\"item\"><p>Q4 · 再加 25% 到客（倍率 1.25），你觉得会崩吗？</p>" + choice(["会崩", "勉强扛", "还稳"]) + "</div>";
+  html += "</div>";
+  html += "<div style=\"margin-top:14px;display:flex;gap:8px;flex-wrap:wrap\">";
+  html += "<button class=\"act primary\" id=\"againBtn\">再来一遍（同设置）</button>";
+  html += "<button class=\"act\" id=\"busierBtn\">再来一遍（倍率 1.25x）</button>";
+  html += "<button class=\"act\" id=\"copyBtn\">复制本次 JSON</button>";
+  html += "</div>";
+  html += "<pre id=\"json\"></pre>";
+  overlay.innerHTML = html;
+  overlay.classList.add("show");
+
+  var items = overlay.querySelectorAll(".qa .item");
+  for (var k = 0; k < items.length; k++) {
+    items[k].setAttribute("data-q", "q" + (k + 1));
+  }
+  var btns = overlay.querySelectorAll(".qa button");
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].addEventListener("click", function () {
+      var group = this.parentNode;
+      var q = group.getAttribute("data-q");
+      var sib = group.querySelectorAll("button");
+      for (var j = 0; j < sib.length; j++) sib[j].classList.remove("on");
+      this.classList.add("on");
+      ANSWERS[q] = this.textContent;
+    });
+  }
+  $("againBtn").addEventListener("click", function () { restart(run.mode, run.rate); });
+  $("busierBtn").addEventListener("click", function () { restart(run.mode, 1.25); });
+  $("copyBtn").addEventListener("click", function () {
+    var payload = buildReportData();
+    payload.answers = ANSWERS;
+    var txt = JSON.stringify(payload, null, 2);
+    $("json").textContent = txt;
+    try { navigator.clipboard.writeText(txt); } catch (e) {}
+  });
+}
+
+function restart(newMode, rate) {
+  ANSWERS = {};
+  overlay.classList.remove("show");
+  overlay.innerHTML = "";
+  if (newMode) mode = newMode;
+  var lines = run.lines, sound = run.sound, total = run.overnightTotal;
+  run = newRun(mode, { rate: rate || run.rate, lines: lines, sound: sound, overnightTotal: total });
+  lastTs = 0;
+  syncSwitches();
+  run.running = true;
+  $("startBtn").style.display = "none";
+}
+
+function syncSwitches() {
+  $("swLines").className = "sw" + (run.lines ? " on" : "");
+  $("swSound").className = "sw" + (run.sound ? " on" : "");
+  $("swRecord").className = "sw" + (run.record ? " on" : "");
+  $("rateVal").textContent = run.rate.toFixed(2) + "x";
+}
+
+var KEYMAP = {
+  KeyW: "up", ArrowUp: "up",
+  KeyS: "down", ArrowDown: "down",
+  KeyA: "left", ArrowLeft: "left",
+  KeyD: "right", ArrowRight: "right"
+};
+
+document.addEventListener("keydown", function (e) {
+  if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); return; }
+  if (e.code === "KeyE") { if (run.running) pressInteract(run); e.preventDefault(); return; }
+  if (e.code === "KeyQ") { if (run.running) pressTissue(run); e.preventDefault(); return; }
+  if (e.code === "KeyB") {
+    if (!run.running || run.player.act) return;
+    if (run.player.inBack) { run.player.inBack = false; run.player.x = WORLD.backDoor.x; run.player.y = 44; }
+    else if (atBackDoor(run)) { run.player.inBack = true; run.player.x = 470; run.player.y = 120; run.stats.backTrips++; }
+    else pushFlash(run, "走到顶部中间的后场门再按 B");
+    e.preventDefault(); return;
+  }
+  if (e.code === "Digit1" || e.code === "Digit2" || e.code === "Digit3") {
+    choosePay(run, e.code === "Digit1" ? "cash" : (e.code === "Digit2" ? "scan" : "member"));
+    e.preventDefault(); return;
+  }
+  if (e.code === "Space") {
+    run.record = !run.record;
+    syncSwitches();
+    pushFlash(run, run.record ? "记账：开" : "记账：关（这单不进系统）");
+    e.preventDefault(); return;
+  }
+  if (e.code === "KeyR") { restart(run.mode, run.rate); e.preventDefault(); }
+});
+
+document.addEventListener("keyup", function (e) {
+  if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = false; e.preventDefault(); }
+});
+
+var tabBtns = document.querySelectorAll(".tab");
+for (var ti = 0; ti < tabBtns.length; ti++) {
+  tabBtns[ti].addEventListener("click", function () {
+    for (var j = 0; j < tabBtns.length; j++) tabBtns[j].classList.remove("on");
+    this.classList.add("on");
+    mode = this.getAttribute("data-mode");
+    restart(mode, run.rate);
+  });
+}
+
+$("startBtn").addEventListener("click", function () { restart(mode, run.rate); });
+$("swLines").addEventListener("click", function () { run.lines = !run.lines; syncSwitches(); });
+$("swSound").addEventListener("click", function () { run.sound = !run.sound; syncSwitches(); });
+$("swRecord").addEventListener("click", function () { run.record = !run.record; syncSwitches(); });
+$("rateUp").addEventListener("click", function () { run.rate = Math.min(1.75, +(run.rate + 0.25).toFixed(2)); syncSwitches(); });
+$("rateDown").addEventListener("click", function () { run.rate = Math.max(0.75, +(run.rate - 0.25).toFixed(2)); syncSwitches(); });
+
+syncSwitches();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
